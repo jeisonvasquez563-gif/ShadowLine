@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import sqlite3
 from pathlib import Path
 
@@ -44,3 +46,111 @@ def init_schema(conn: sqlite3.Connection) -> None:
         """
     )
     conn.commit()
+
+
+def start_scan(conn: sqlite3.Connection, targets_count: int) -> int:
+    from datetime import datetime, timezone
+
+    now = datetime.now(timezone.utc).isoformat()
+    cursor = conn.execute(
+        "INSERT INTO scans (started_at, targets_count) VALUES (?, ?)",
+        (now, targets_count),
+    )
+    conn.commit()
+    return cursor.lastrowid
+
+
+def finish_scan(conn: sqlite3.Connection, scan_id: int) -> None:
+    from datetime import datetime, timezone
+
+    now = datetime.now(timezone.utc).isoformat()
+    conn.execute("UPDATE scans SET finished_at = ? WHERE id = ?", (now, scan_id))
+    conn.commit()
+
+
+def get_host(conn: sqlite3.Connection, ip: str, port: int) -> sqlite3.Row | None:
+    return conn.execute(
+        "SELECT * FROM hosts WHERE ip = ? AND port = ?", (ip, port)
+    ).fetchone()
+
+
+def get_all_hosts(conn: sqlite3.Connection) -> list[sqlite3.Row]:
+    return conn.execute("SELECT * FROM hosts").fetchall()
+
+
+def get_active_hosts(conn: sqlite3.Connection) -> list[sqlite3.Row]:
+    return conn.execute("SELECT * FROM hosts WHERE status = 'active'").fetchall()
+
+
+def create_host(
+    conn: sqlite3.Connection, ip: str, port: int, protocol: str, banner: str, now: str
+) -> int:
+    cursor = conn.execute(
+        "INSERT INTO hosts (ip, port, protocol, first_seen, last_seen, banner, status) "
+        "VALUES (?, ?, ?, ?, ?, ?, 'active')",
+        (ip, port, protocol, now, now, banner),
+    )
+    conn.commit()
+    return cursor.lastrowid
+
+
+def reactivate_host(conn: sqlite3.Connection, host_id: int, banner: str, now: str) -> None:
+    conn.execute(
+        "UPDATE hosts SET status = 'active', last_seen = ?, banner = ? WHERE id = ?",
+        (now, banner, host_id),
+    )
+    conn.commit()
+
+
+def touch_host(conn: sqlite3.Connection, host_id: int, banner: str, now: str) -> None:
+    conn.execute(
+        "UPDATE hosts SET last_seen = ?, banner = ? WHERE id = ?",
+        (now, banner, host_id),
+    )
+    conn.commit()
+
+
+def mark_disappeared(conn: sqlite3.Connection, host_id: int, now: str) -> None:
+    conn.execute(
+        "UPDATE hosts SET status = 'disappeared', last_seen = ? WHERE id = ?",
+        (now, host_id),
+    )
+    conn.commit()
+
+
+def insert_finding(
+    conn: sqlite3.Connection,
+    scan_id: int,
+    host_id: int,
+    finding_type: str,
+    detail: str,
+    now: str,
+) -> int:
+    cursor = conn.execute(
+        "INSERT INTO findings (scan_id, host_id, finding_type, detail, created_at) "
+        "VALUES (?, ?, ?, ?, ?)",
+        (scan_id, host_id, finding_type, detail, now),
+    )
+    conn.commit()
+    return cursor.lastrowid
+
+
+def get_latest_scan_id(conn: sqlite3.Connection) -> int | None:
+    row = conn.execute("SELECT id FROM scans ORDER BY id DESC LIMIT 1").fetchone()
+    return row["id"] if row else None
+
+
+def get_findings_for_scan(conn: sqlite3.Connection, scan_id: int) -> list[sqlite3.Row]:
+    return conn.execute(
+        "SELECT f.*, h.ip, h.port, h.protocol FROM findings f "
+        "JOIN hosts h ON h.id = f.host_id WHERE f.scan_id = ? ORDER BY f.id",
+        (scan_id,),
+    ).fetchall()
+
+
+def get_host_history(conn: sqlite3.Connection, ip: str) -> list[sqlite3.Row]:
+    return conn.execute(
+        "SELECT f.*, h.ip, h.port, h.protocol FROM findings f "
+        "JOIN hosts h ON h.id = f.host_id WHERE h.ip = ? ORDER BY f.created_at",
+        (ip,),
+    ).fetchall()
