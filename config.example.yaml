@@ -1,0 +1,4 @@
+# config.example.yaml
+db_path: "~/.shadowline/baseline.db"
+webhook_timeout: 10
+report_dir: "reports"
