@@ -6,6 +6,7 @@ venv/
 dist/
 build/
 config.yaml
+targets.yaml
 *.db
 .env
 reports/
