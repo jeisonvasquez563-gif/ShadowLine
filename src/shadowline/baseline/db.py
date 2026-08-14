@@ -181,9 +181,11 @@ def persist_scan(
         ):
             host_id = create_host(conn, result.ip, result.port, result.protocol, result.banner, now)
         elif finding is not None and finding.finding_type == "reappeared":
+            assert existing is not None, f"expected existing host row for ({result.ip}, {result.port})"
             host_id = existing["id"]
             reactivate_host(conn, host_id, result.banner, now)
         else:
+            assert existing is not None, f"expected existing host row for ({result.ip}, {result.port})"
             host_id = existing["id"]
             touch_host(conn, host_id, result.banner, now)
 
@@ -194,5 +196,6 @@ def persist_scan(
         if finding.finding_type != "disappeared":
             continue
         existing = get_host(conn, finding.ip, finding.port)
+        assert existing is not None, f"expected existing host row for ({finding.ip}, {finding.port})"
         mark_disappeared(conn, existing["id"], now)
         insert_finding(conn, scan_id, existing["id"], finding.finding_type, finding.detail, now)
