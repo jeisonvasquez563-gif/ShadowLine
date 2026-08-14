@@ -51,6 +51,12 @@ def load_targets(path: str) -> TargetsConfig:
     except yaml.YAMLError as exc:
         raise ConfigError(f"Invalid YAML in {path}: {exc}") from exc
 
+    if not isinstance(raw, dict):
+        got_type = type(raw).__name__
+        raise ConfigError(
+            f"Expected a YAML mapping (key: value) in {path}, got {got_type}"
+        )
+
     targets_raw = raw.get("targets") or []
     if not targets_raw:
         raise ConfigError(f"No targets defined in {path}")
@@ -80,6 +86,12 @@ def load_app_config(path: str) -> AppConfig:
         raw = yaml.safe_load(file_path.read_text()) or {}
     except yaml.YAMLError as exc:
         raise ConfigError(f"Invalid YAML in {path}: {exc}") from exc
+
+    if not isinstance(raw, dict):
+        got_type = type(raw).__name__
+        raise ConfigError(
+            f"Expected a YAML mapping (key: value) in {path}, got {got_type}"
+        )
 
     return AppConfig(
         db_path=raw.get("db_path", DEFAULT_DB_PATH),

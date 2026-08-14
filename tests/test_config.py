@@ -110,3 +110,17 @@ def test_load_app_config_reads_overrides(tmp_path):
     config = load_app_config(str(config_file))
     assert config.db_path == "/custom/path.db"
     assert config.webhook_timeout == 5
+
+
+def test_load_targets_non_mapping_yaml_raises(tmp_path):
+    targets_file = tmp_path / "targets.yaml"
+    targets_file.write_text("- just a list item\n")
+    with pytest.raises(ConfigError, match="Expected a YAML mapping"):
+        load_targets(str(targets_file))
+
+
+def test_load_app_config_non_mapping_yaml_raises(tmp_path):
+    config_file = tmp_path / "config.yaml"
+    config_file.write_text("just a string\n")
+    with pytest.raises(ConfigError, match="Expected a YAML mapping"):
+        load_app_config(str(config_file))
