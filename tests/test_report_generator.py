@@ -32,6 +32,21 @@ def test_render_report_includes_findings_and_hosts():
     assert "cdn." not in html
 
 
+def test_render_report_escapes_malicious_field_values():
+    malicious_findings = [
+        {
+            "finding_type": "new_host",
+            "ip": "<script>alert(1)</script>",
+            "port": 1883,
+            "protocol": "mqtt",
+            "detail": "mqtt",
+        },
+    ]
+    html = render_report(1, "2026-08-09T00:00:00", malicious_findings, [])
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html
+    assert "<script>alert(1)</script>" not in html
+
+
 def test_write_report_creates_html_and_json(tmp_path):
     html_path, json_path = write_report(
         str(tmp_path), 1, "2026-08-09T00:00:00", SAMPLE_FINDINGS, SAMPLE_ACTIVE_HOSTS
