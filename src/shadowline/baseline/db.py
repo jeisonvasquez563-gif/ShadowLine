@@ -3,6 +3,8 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
+from shadowline.baseline.diff import Finding, ScanResult
+
 
 def get_connection(db_path: str) -> sqlite3.Connection:
     path = Path(db_path).expanduser()
@@ -154,3 +156,43 @@ def get_host_history(conn: sqlite3.Connection, ip: str) -> list[sqlite3.Row]:
         "JOIN hosts h ON h.id = f.host_id WHERE h.ip = ? ORDER BY f.created_at",
         (ip,),
     ).fetchall()
+
+
+def persist_scan(
+    conn: sqlite3.Connection,
+    scan_id: int,
+    scan_results: list[ScanResult],
+    findings: list[Finding],
+    now: str,
+) -> None:
+    findings_by_key: dict[tuple[str, int], Finding] = {
+        (f.ip, f.port): f for f in findings
+    }
+
+    for result in scan_results:
+        key = (result.ip, result.port)
+        finding = findings_by_key.get(key)
+        existing = get_host(conn, result.ip, result.port)
+
+        if finding is not None and finding.finding_type in (
+            "new_host",
+            "new_port",
+            "new_protocol",
+        ):
+            host_id = create_host(conn, result.ip, result.port, result.protocol, result.banner, now)
+        elif finding is not None and finding.finding_type == "reappeared":
+            host_id = existing["id"]
+            reactivate_host(conn, host_id, result.banner, now)
+        else:
+            host_id = existing["id"]
+            touch_host(conn, host_id, result.banner, now)
+
+        if finding is not None:
+            insert_finding(conn, scan_id, host_id, finding.finding_type, finding.detail, now)
+
+    for finding in findings:
+        if finding.finding_type != "disappeared":
+            continue
+        existing = get_host(conn, finding.ip, finding.port)
+        mark_disappeared(conn, existing["id"], now)
+        insert_finding(conn, scan_id, existing["id"], finding.finding_type, finding.detail, now)
