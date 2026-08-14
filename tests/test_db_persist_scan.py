@@ -99,6 +99,23 @@ def test_persist_scan_reactivates_and_records_reappeared(conn):
     assert findings[0]["finding_type"] == "reappeared"
 
 
+def test_persist_scan_with_duplicate_ip_port_does_not_raise_integrity_error(conn):
+    scan_id = start_scan(conn, targets_count=1)
+    scan_results = [
+        ScanResult(ip="1.1.1.1", port=1883, protocol="mqtt", banner="b1"),
+        ScanResult(ip="1.1.1.1", port=1883, protocol="mqtt", banner="b2"),
+    ]
+    findings = compute_diff(scan_results, existing_hosts=[])
+
+    persist_scan(conn, scan_id, scan_results, findings, now="2026-08-09T00:00:00")
+
+    host = get_host(conn, "1.1.1.1", 1883)
+    assert host is not None
+    assert host["status"] == "active"
+    stored_findings = get_findings_for_scan(conn, scan_id)
+    assert len(stored_findings) == 1
+
+
 def test_persist_scan_touches_unchanged_active_host_without_finding(conn):
     scan_id_1 = start_scan(conn, targets_count=1)
     results = [ScanResult(ip="1.1.1.1", port=1883, protocol="mqtt", banner="v1")]

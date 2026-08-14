@@ -137,6 +137,10 @@ def insert_finding(
     return cursor.lastrowid
 
 
+def get_scan(conn: sqlite3.Connection, scan_id: int) -> sqlite3.Row | None:
+    return conn.execute("SELECT * FROM scans WHERE id = ?", (scan_id,)).fetchone()
+
+
 def get_latest_scan_id(conn: sqlite3.Connection) -> int | None:
     row = conn.execute("SELECT id FROM scans ORDER BY id DESC LIMIT 1").fetchone()
     return row["id"] if row else None
@@ -168,8 +172,9 @@ def persist_scan(
     findings_by_key: dict[tuple[str, int], Finding] = {
         (f.ip, f.port): f for f in findings
     }
+    deduped_results = list({(r.ip, r.port): r for r in scan_results}.values())
 
-    for result in scan_results:
+    for result in deduped_results:
         key = (result.ip, result.port)
         finding = findings_by_key.get(key)
         existing = get_host(conn, result.ip, result.port)

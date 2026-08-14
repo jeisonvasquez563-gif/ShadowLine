@@ -29,6 +29,8 @@ class Finding:
 def compute_diff(
     scan_results: list[ScanResult], existing_hosts: list[ExistingHost]
 ) -> list[Finding]:
+    deduped = list({(r.ip, r.port): r for r in scan_results}.values())
+
     existing_by_key: dict[tuple[str, int], ExistingHost] = {
         (h.ip, h.port): h for h in existing_hosts
     }
@@ -39,7 +41,7 @@ def compute_diff(
     findings: list[Finding] = []
     seen_keys: set[tuple[str, int]] = set()
 
-    for result in scan_results:
+    for result in deduped:
         key = (result.ip, result.port)
         seen_keys.add(key)
         existing = existing_by_key.get(key)
