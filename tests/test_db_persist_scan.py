@@ -9,7 +9,7 @@ from shadowline.baseline.db import (
     persist_scan,
     start_scan,
 )
-from shadowline.baseline.diff import ExistingHost, Finding, ScanResult, compute_diff
+from shadowline.baseline.diff import ExistingHost, ScanResult, compute_diff
 
 
 @pytest.fixture
@@ -41,7 +41,13 @@ def test_persist_scan_marks_disappeared_and_stops_appearing_active(conn):
     persist_scan(conn, scan_id_1, first_results, compute_diff(first_results, []), now="t1")
 
     existing = [
-        ExistingHost(id=row["id"], ip=row["ip"], port=row["port"], protocol=row["protocol"], status=row["status"])
+        ExistingHost(
+            id=row["id"],
+            ip=row["ip"],
+            port=row["port"],
+            protocol=row["protocol"],
+            status=row["status"],
+        )
         for row in [get_host(conn, "1.1.1.1", 1883)]
     ]
     scan_id_2 = start_scan(conn, targets_count=1)
@@ -61,13 +67,29 @@ def test_persist_scan_reactivates_and_records_reappeared(conn):
         now="t1",
     )
     row = get_host(conn, "1.1.1.1", 502)
-    existing = [ExistingHost(id=row["id"], ip=row["ip"], port=row["port"], protocol=row["protocol"], status=row["status"])]
+    existing = [
+        ExistingHost(
+            id=row["id"],
+            ip=row["ip"],
+            port=row["port"],
+            protocol=row["protocol"],
+            status=row["status"],
+        )
+    ]
     scan_id_2 = start_scan(conn, targets_count=1)
     persist_scan(conn, scan_id_2, [], compute_diff([], existing), now="t2")
     assert get_host(conn, "1.1.1.1", 502)["status"] == "disappeared"
 
     row = get_host(conn, "1.1.1.1", 502)
-    existing = [ExistingHost(id=row["id"], ip=row["ip"], port=row["port"], protocol=row["protocol"], status=row["status"])]
+    existing = [
+        ExistingHost(
+            id=row["id"],
+            ip=row["ip"],
+            port=row["port"],
+            protocol=row["protocol"],
+            status=row["status"],
+        )
+    ]
     scan_id_3 = start_scan(conn, targets_count=1)
     third_results = [ScanResult(ip="1.1.1.1", port=502, protocol="modbus")]
     persist_scan(conn, scan_id_3, third_results, compute_diff(third_results, existing), now="t3")
@@ -83,7 +105,15 @@ def test_persist_scan_touches_unchanged_active_host_without_finding(conn):
     persist_scan(conn, scan_id_1, results, compute_diff(results, []), now="t1")
 
     row = get_host(conn, "1.1.1.1", 1883)
-    existing = [ExistingHost(id=row["id"], ip=row["ip"], port=row["port"], protocol=row["protocol"], status=row["status"])]
+    existing = [
+        ExistingHost(
+            id=row["id"],
+            ip=row["ip"],
+            port=row["port"],
+            protocol=row["protocol"],
+            status=row["status"],
+        )
+    ]
     scan_id_2 = start_scan(conn, targets_count=1)
     results_2 = [ScanResult(ip="1.1.1.1", port=1883, protocol="mqtt", banner="v2")]
     findings_2 = compute_diff(results_2, existing)

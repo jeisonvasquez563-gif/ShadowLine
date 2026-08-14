@@ -40,12 +40,19 @@ def init():
         if dest.exists():
             typer.echo(f"{dest_name} already exists, skipping.")
             continue
-        dest.write_text(data_dir.joinpath(source_name).read_text(encoding="utf-8"), encoding="utf-8")
+        text = data_dir.joinpath(source_name).read_text(encoding="utf-8")
+        dest.write_text(text, encoding="utf-8")
         typer.echo(f"Created {dest_name}")
 
 
 def _row_to_existing_host(row) -> ExistingHost:
-    return ExistingHost(id=row["id"], ip=row["ip"], port=row["port"], protocol=row["protocol"], status=row["status"])
+    return ExistingHost(
+        id=row["id"],
+        ip=row["ip"],
+        port=row["port"],
+        protocol=row["protocol"],
+        status=row["status"],
+    )
 
 
 def _row_to_dict(row) -> dict:
@@ -53,7 +60,11 @@ def _row_to_dict(row) -> dict:
 
 
 @app.command()
-def scan(dry_run: bool = typer.Option(False, "--dry-run", help="Scan without saving to baseline or notifying.")):
+def scan(
+    dry_run: bool = typer.Option(
+        False, "--dry-run", help="Scan without saving to baseline or notifying."
+    ),
+):
     """Run a full scan against targets.yaml."""
     try:
         api_key = load_api_key()
@@ -89,7 +100,9 @@ def scan(dry_run: bool = typer.Option(False, "--dry-run", help="Scan without sav
                 )
 
     if dry_run:
-        typer.echo(f"Dry run: {len(scan_results)} service(s) found across {len(targets_config.targets)} target(s).")
+        num_services = len(scan_results)
+        num_targets = len(targets_config.targets)
+        typer.echo(f"Dry run: {num_services} service(s) found across {num_targets} target(s).")
         for result in scan_results:
             typer.echo(f"  {result.ip}:{result.port} ({result.protocol})")
         return
@@ -113,7 +126,13 @@ def scan(dry_run: bool = typer.Option(False, "--dry-run", help="Scan without sav
             app_config.report_dir, scan_id, now, findings_rows, active_hosts_rows
         )
         typer.echo(f"Report written: {html_path}")
-        send_webhook(targets_config.webhook_url, scan_id, now, findings_rows, app_config.webhook_timeout)
+        send_webhook(
+            targets_config.webhook_url,
+            scan_id,
+            now,
+            findings_rows,
+            app_config.webhook_timeout,
+        )
     else:
         typer.echo("No drift detected. No report generated.")
 
@@ -160,4 +179,8 @@ def history(host: str = typer.Option(..., "--host", help="IP address to show his
         return
 
     for row in rows:
-        typer.echo(f"{row['created_at']}  {row['finding_type']:<12}  {row['ip']}:{row['port']} ({row['protocol']})")
+        output = (
+            f"{row['created_at']}  {row['finding_type']:<12}  "
+            f"{row['ip']}:{row['port']} ({row['protocol']})"
+        )
+        typer.echo(output)

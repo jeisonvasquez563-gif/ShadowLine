@@ -3,8 +3,20 @@ import json
 from shadowline.report.generator import render_report, write_report
 
 SAMPLE_FINDINGS = [
-    {"finding_type": "new_host", "ip": "1.1.1.1", "port": 1883, "protocol": "mqtt", "detail": "mqtt"},
-    {"finding_type": "reappeared", "ip": "2.2.2.2", "port": 502, "protocol": "modbus", "detail": "modbus"},
+    {
+        "finding_type": "new_host",
+        "ip": "1.1.1.1",
+        "port": 1883,
+        "protocol": "mqtt",
+        "detail": "mqtt",
+    },
+    {
+        "finding_type": "reappeared",
+        "ip": "2.2.2.2",
+        "port": 502,
+        "protocol": "modbus",
+        "detail": "modbus",
+    },
 ]
 SAMPLE_ACTIVE_HOSTS = [
     {"ip": "1.1.1.1", "port": 1883, "protocol": "mqtt", "last_seen": "2026-08-09T00:00:00"},

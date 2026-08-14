@@ -1,8 +1,12 @@
-from datetime import datetime, timezone
 
 from typer.testing import CliRunner
 
-from shadowline.baseline.db import get_connection, get_findings_for_scan, get_latest_scan_id, init_schema
+from shadowline.baseline.db import (
+    get_connection,
+    get_findings_for_scan,
+    get_latest_scan_id,
+    init_schema,
+)
 from shadowline.cli import app
 from shadowline.scanner.shodan_client import ShodanClient
 

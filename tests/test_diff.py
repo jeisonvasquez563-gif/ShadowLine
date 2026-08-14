@@ -12,7 +12,8 @@ def test_completely_new_host_produces_new_host_finding():
 def test_new_port_on_known_ip_same_protocol_family():
     scan_results = [
         ScanResult(ip="1.1.1.1", port=502, protocol="modbus"),
-        ScanResult(ip="1.1.1.1", port=502, protocol="modbus"),  # duplicate ignored by set dedupe upstream
+        # duplicate ignored by set dedupe upstream
+        ScanResult(ip="1.1.1.1", port=502, protocol="modbus"),
     ]
     existing = [ExistingHost(id=1, ip="1.1.1.1", port=1883, protocol="mqtt", status="active")]
     scan_results = [ScanResult(ip="1.1.1.1", port=502, protocol="modbus")]
@@ -78,7 +79,8 @@ def test_mixed_scenario_produces_all_relevant_findings():
     existing = [
         ExistingHost(id=1, ip="1.1.1.1", port=1883, protocol="mqtt", status="active"),
         ExistingHost(id=2, ip="2.2.2.2", port=502, protocol="modbus", status="disappeared"),
-        ExistingHost(id=3, ip="4.4.4.4", port=1883, protocol="mqtt", status="active"),  # will disappear
+        # will disappear
+        ExistingHost(id=3, ip="4.4.4.4", port=1883, protocol="mqtt", status="active"),
     ]
     findings = compute_diff(scan_results, existing)
     findings_by_type = {f.finding_type for f in findings}
