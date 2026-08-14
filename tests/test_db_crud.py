@@ -10,6 +10,7 @@ from shadowline.baseline.db import (
     get_host,
     get_host_history,
     get_latest_scan_id,
+    get_scan,
     init_schema,
     insert_finding,
     mark_disappeared,
@@ -87,6 +88,19 @@ def test_scan_lifecycle_and_findings(conn):
     findings = get_findings_for_scan(conn, scan_id)
     assert len(findings) == 1
     assert findings[0]["finding_type"] == "new_host"
+
+
+def test_get_scan_returns_matching_row(conn):
+    scan_id = start_scan(conn, targets_count=2)
+    row = get_scan(conn, scan_id)
+    assert row is not None
+    assert row["id"] == scan_id
+    assert row["targets_count"] == 2
+    assert row["started_at"] is not None
+
+
+def test_get_scan_missing_returns_none(conn):
+    assert get_scan(conn, 999) is None
 
 
 def test_get_latest_scan_id_with_no_scans_returns_none(conn):

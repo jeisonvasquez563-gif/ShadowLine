@@ -13,12 +13,19 @@ from shadowline.baseline.db import (
     get_findings_for_scan,
     get_host_history,
     get_latest_scan_id,
+    get_scan,
     init_schema,
     persist_scan,
     start_scan,
 )
 from shadowline.baseline.diff import ExistingHost, ScanResult, compute_diff
-from shadowline.config import ConfigError, load_api_key, load_app_config, load_targets
+from shadowline.config import (
+    AppConfig,
+    ConfigError,
+    load_api_key,
+    load_app_config,
+    load_targets,
+)
 from shadowline.notify.webhook import send_webhook
 from shadowline.report.generator import write_report
 from shadowline.scanner.shodan_client import ShodanClient, ShodanClientError
@@ -59,6 +66,14 @@ def _row_to_dict(row) -> dict:
     return dict(row)
 
 
+def _load_app_config_or_exit() -> AppConfig:
+    try:
+        return load_app_config("config.yaml")
+    except ConfigError as exc:
+        typer.echo(f"Configuration error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+
 @app.command()
 def scan(
     dry_run: bool = typer.Option(
@@ -69,10 +84,10 @@ def scan(
     try:
         api_key = load_api_key()
         targets_config = load_targets("targets.yaml")
-        app_config = load_app_config("config.yaml")
     except ConfigError as exc:
         typer.echo(f"Configuration error: {exc}", err=True)
         raise typer.Exit(code=1) from exc
+    app_config = _load_app_config_or_exit()
 
     client = ShodanClient(api_key=api_key)
 
@@ -143,7 +158,7 @@ def scan(
 @app.command()
 def report():
     """Regenerate the HTML/JSON report for the most recent scan, without calling Shodan."""
-    app_config = load_app_config("config.yaml")
+    app_config = _load_app_config_or_exit()
     conn = get_connection(app_config.db_path)
     init_schema(conn)
 
@@ -155,10 +170,11 @@ def report():
 
     findings_rows = [_row_to_dict(row) for row in get_findings_for_scan(conn, scan_id)]
     active_hosts_rows = [_row_to_dict(row) for row in get_active_hosts(conn)]
-    now = datetime.now(timezone.utc).isoformat()
+    scan_row = get_scan(conn, scan_id)
+    started_at = scan_row["started_at"]
 
     html_path, json_path = write_report(
-        app_config.report_dir, scan_id, now, findings_rows, active_hosts_rows
+        app_config.report_dir, scan_id, started_at, findings_rows, active_hosts_rows
     )
     conn.close()
     typer.echo(f"Report regenerated: {html_path}")
@@ -167,7 +183,7 @@ def report():
 @app.command()
 def history(host: str = typer.Option(..., "--host", help="IP address to show history for.")):
     """Show the finding history for a specific host."""
-    app_config = load_app_config("config.yaml")
+    app_config = _load_app_config_or_exit()
     conn = get_connection(app_config.db_path)
     init_schema(conn)
 
