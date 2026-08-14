@@ -11,6 +11,8 @@ from shadowline.baseline.db import (
     get_all_hosts,
     get_connection,
     get_findings_for_scan,
+    get_host_history,
+    get_latest_scan_id,
     init_schema,
     persist_scan,
     start_scan,
@@ -117,3 +119,45 @@ def scan(dry_run: bool = typer.Option(False, "--dry-run", help="Scan without sav
 
     conn.close()
     typer.echo(f"Scan #{scan_id} complete: {len(findings_rows)} finding(s).")
+
+
+@app.command()
+def report():
+    """Regenerate the HTML/JSON report for the most recent scan, without calling Shodan."""
+    app_config = load_app_config("config.yaml")
+    conn = get_connection(app_config.db_path)
+    init_schema(conn)
+
+    scan_id = get_latest_scan_id(conn)
+    if scan_id is None:
+        typer.echo("No scans found. Run 'shadowline scan' first.", err=True)
+        conn.close()
+        raise typer.Exit(code=1)
+
+    findings_rows = [_row_to_dict(row) for row in get_findings_for_scan(conn, scan_id)]
+    active_hosts_rows = [_row_to_dict(row) for row in get_active_hosts(conn)]
+    now = datetime.now(timezone.utc).isoformat()
+
+    html_path, json_path = write_report(
+        app_config.report_dir, scan_id, now, findings_rows, active_hosts_rows
+    )
+    conn.close()
+    typer.echo(f"Report regenerated: {html_path}")
+
+
+@app.command()
+def history(host: str = typer.Option(..., "--host", help="IP address to show history for.")):
+    """Show the finding history for a specific host."""
+    app_config = load_app_config("config.yaml")
+    conn = get_connection(app_config.db_path)
+    init_schema(conn)
+
+    rows = get_host_history(conn, host)
+    conn.close()
+
+    if not rows:
+        typer.echo(f"No history for {host}.")
+        return
+
+    for row in rows:
+        typer.echo(f"{row['created_at']}  {row['finding_type']:<12}  {row['ip']}:{row['port']} ({row['protocol']})")
