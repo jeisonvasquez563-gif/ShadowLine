@@ -64,6 +64,38 @@ def test_load_targets_missing_protocols_raises(tmp_path):
         load_targets(str(targets_file))
 
 
+def test_load_targets_malformed_yaml_raises_config_error(tmp_path):
+    targets_file = tmp_path / "targets.yaml"
+    targets_file.write_text("targets: [\n  - type: ip\n    value: 1.2.3.4\n")
+    with pytest.raises(ConfigError, match="Invalid YAML"):
+        load_targets(str(targets_file))
+
+
+def test_load_targets_entry_missing_type_raises(tmp_path):
+    targets_file = tmp_path / "targets.yaml"
+    targets_file.write_text(
+        "targets:\n  - value: 1.2.3.4\nscan:\n  protocols: [mqtt]\n"
+    )
+    with pytest.raises(ConfigError, match="Invalid target entry"):
+        load_targets(str(targets_file))
+
+
+def test_load_targets_entry_missing_value_raises(tmp_path):
+    targets_file = tmp_path / "targets.yaml"
+    targets_file.write_text(
+        "targets:\n  - type: ip\nscan:\n  protocols: [mqtt]\n"
+    )
+    with pytest.raises(ConfigError, match="Invalid target entry"):
+        load_targets(str(targets_file))
+
+
+def test_load_app_config_malformed_yaml_raises_config_error(tmp_path):
+    config_file = tmp_path / "config.yaml"
+    config_file.write_text("db_path: [\n  - unclosed\n")
+    with pytest.raises(ConfigError, match="Invalid YAML"):
+        load_app_config(str(config_file))
+
+
 def test_load_app_config_defaults_when_file_missing(tmp_path):
     config = load_app_config(str(tmp_path / "missing_config.yaml"))
     assert config.db_path.endswith(".shadowline/baseline.db") or config.db_path.endswith(
