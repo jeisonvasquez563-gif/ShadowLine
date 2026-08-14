@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>shadowline report — scan #{{ scan_id }}</title>
+<style>
+  body { font-family: -apple-system, Segoe UI, Arial, sans-serif; margin: 2rem; background: #0f1115; color: #e6e6e6; }
+  h1 { font-size: 1.4rem; }
+  table { border-collapse: collapse; width: 100%; margin-bottom: 2rem; }
+  th, td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid #2a2d34; }
+  th { color: #9aa0aa; font-weight: 600; }
+  .finding-new_host, .finding-new_port, .finding-new_protocol { color: #e0a800; }
+  .finding-disappeared { color: #888; }
+  .finding-reappeared { color: #e05252; font-weight: 700; }
+  .meta { color: #9aa0aa; margin-bottom: 1.5rem; }
+</style>
+</head>
+<body>
+<h1>shadowline — scan #{{ scan_id }}</h1>
+<p class="meta">Started: {{ started_at }} &middot; Generated: {{ generated_at }}</p>
+
+<h2>Findings ({{ findings | length }})</h2>
+<table>
+  <thead>
+    <tr><th>Type</th><th>IP</th><th>Port</th><th>Protocol</th></tr>
+  </thead>
+  <tbody>
+    {% for finding in findings %}
+    <tr class="finding-{{ finding.finding_type }}">
+      <td>{{ finding.finding_type }}</td>
+      <td>{{ finding.ip }}</td>
+      <td>{{ finding.port }}</td>
+      <td>{{ finding.protocol }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="4">No findings in this scan.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h2>Currently active hosts ({{ active_hosts | length }})</h2>
+<table>
+  <thead>
+    <tr><th>IP</th><th>Port</th><th>Protocol</th><th>Last seen</th></tr>
+  </thead>
+  <tbody>
+    {% for host in active_hosts %}
+    <tr>
+      <td>{{ host.ip }}</td>
+      <td>{{ host.port }}</td>
+      <td>{{ host.protocol }}</td>
+      <td>{{ host.last_seen }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="4">No active hosts.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</body>
+</html>
